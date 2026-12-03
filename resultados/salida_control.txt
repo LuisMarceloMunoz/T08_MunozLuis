@@ -1,0 +1,32 @@
+== 0. Entorno y datos ==
+Python 3.12.3 | numpy 2.5.4 | pandas 3.0.6 | scikit-learn 1.9.1
+Filas: 60 | vigas: 12 | casos por viga: [5]
+Maximo de valores distintos de L, b, h, E dentro de una viga: 1 (los casos de una viga solo difieren en la carga P)
+
+== 1. Diagnostico: particion por filas (como pipeline_para_auditar.py) ==
+Vigas presentes en train Y en test: 8 -> ['V002', 'V003', 'V004', 'V006', 'V007', 'V008', 'V009', 'V011']
+Filas de test cuya viga tambien esta en train: 12 de 12
+
+== 2. Particion corregida: GroupShuffleSplit por beam_id ==
+Vigas train (9): ['V000', 'V001', 'V003', 'V004', 'V005', 'V006', 'V008', 'V009', 'V011']
+Vigas test  (3): ['V002', 'V007', 'V010']
+Filas train/test: 45/15
+
+== 3. Escalamiento: fit solo con train ==
+X_train: (45, 5) | X_test: (15, 5)
+Desplazamiento maximo de la media por incluir el test (en desv. de train): 0.186
+
+== 4. Pruebas automaticas ==
+Prueba 1 (particion por beam_id): OK -> interseccion de vigas vacia, union = las 12 vigas, filas = 60
+Prueba 1 sobre la particion por filas: FALLA, como se espera -> vigas en train y test: ['V002', 'V003', 'V004', 'V006', 'V007', 'V008', 'V009', 'V011']
+Prueba 2 (escalador): OK -> media y desviacion = las de train; el ajuste no vio el test
+
+== 5. Baseline Euler-Bernoulli (voladizo, carga puntual en el extremo libre) ==
+Prueba 3 (valor conocido, L=1 m, b=h=0.1 m, E=2e11 Pa, P=1000 N): 0.2 mm OK
+Alcance: L/h entre 3.9 y 7.3; delta/L maximo 0.056 %
+Comparacion con delta_mm en las 3 vigas de test (15 filas); delta_mm NO se usa para calcular el baseline:
+  MAE: 0.0226 mm
+  Error relativo (EB - dato)/dato: promedio -2.14 %, rango -3.21 % a -1.25 %
+Las 60 filas del CSV: Euler-Bernoulli subestima en 60 de 60; error relativo entre -4.81 % y -0.53 %
+
+TODAS LAS PRUEBAS AUTOMATICAS PASARON
